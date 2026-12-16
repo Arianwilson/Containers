@@ -1,0 +1,239 @@
+<!--i used claude code for this section
+in this part in shows with live diagram how each part of the process works -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UCS Container Controller</title>
+<meta name="claude:search" content="An interactive explainer for a small FastAPI controller that creates and manages customer websites on a Docker Swarm, with Traefik routing each domain. Pick a request such as create a site or edit a page and the diagram highlights the path it takes, with the curl command, the code that runs and the reply. Below are the files, the safety checks and a demo plan. Like an architecture walkthrough or a project presentation handout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e8f3ec);--mute:light-dark(#4b5550,#9fb3a8);--em:light-dark(#00a86b,#22c98a);--emk:light-dark(#007a4e,#5fe0ad);--pink:light-dark(#ffd6e0,#3a1a24);--pinkink:light-dark(#4a0f20,#ffd6e0);--red:light-dark(#d1002a,#ff5c72);--line:light-dark(#d9e2dd,#173326);--card:light-dark(#f3f8f5,#0a2118)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 12px}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:800;margin:0 0 14px}
+h3{font-size:18px;margin:0 0 6px}
+p{max-width:68ch;margin:0 0 12px}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;padding:12px 14px;background:var(--card);border-radius:8px;white-space:pre}
+a{color:var(--emk)}
+.hero{background:var(--em);color:#04140d}
+.hero .lede{font-size:18px;max-width:60ch}
+.hero .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:18px}
+@media(max-width:900px){.hero .grid{grid-template-columns:minmax(0,1fr)}}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.picks button{font:600 15px/1 "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid #04140d;background:transparent;color:#04140d;cursor:pointer}
+.picks button[aria-pressed=true]{background:#04140d;color:#fff}
+.picks button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.panel{background:var(--bg);color:var(--ink);border-radius:12px;padding:16px}
+.panel ol{margin:8px 0 12px;padding-left:22px}
+.panel li{margin-bottom:4px}
+.lbl{font-size:13px;color:var(--mute);margin:10px 0 4px}
+figure{margin:0;background:var(--bg);color:var(--ink);border-radius:12px;padding:12px}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--mute);padding:6px 4px 0}
+.e{stroke:currentColor;opacity:.28;stroke-width:2;fill:none}
+.e.on{stroke:var(--em);opacity:1;stroke-width:3.5;stroke-dasharray:8 6;animation:flow 1s linear infinite}
+.e.bad{stroke:var(--red)}
+.et{font-size:12px;fill:currentColor;opacity:.45}
+.et.on{opacity:1;font-weight:600}
+.n rect{fill:var(--card);stroke:currentColor;stroke-opacity:.35;stroke-width:1.5}
+.n.on rect{stroke:var(--em);stroke-opacity:1;stroke-width:3}
+.n.bad rect{stroke:var(--red)}
+.n text{fill:currentColor;font-size:14px;font-weight:600}
+.n .s{font-size:11.5px;font-weight:400;opacity:.75}
+@keyframes flow{to{stroke-dashoffset:-28}}
+@media(prefers-reduced-motion:reduce){.e.on{animation:none}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border-radius:10px;padding:16px}
+.card p{margin:0;font-size:15px}
+.pink{background:var(--pink);color:var(--pinkink)}
+.pink .card{background:var(--bg);color:var(--ink)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);font:800 30px/1 "Schibsted Grotesk",sans-serif;color:var(--emk)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero">
+<div class="wrap">
+<h1>One API call turns into a live website</h1>
+<p class="lede">The UCS Container Controller is a small Python web API (FastAPI) on a Docker Swarm manager VM. A hosting website asks it to create, control or remove customer sites. Each site runs in its own container, and Traefik sends each domain to the right one. Pick a request to follow its path.</p>
+
+<div class="grid">
+<div>
+<div class="picks" role="group" aria-label="Pick a request" id="picks"></div>
+<div class="panel" id="panel" aria-live="polite"></div>
+</div>
+
+<figure>
+<svg viewBox="0 0 760 390" role="img" aria-label="The website calls the controller, the controller tells Docker Swarm to start a site container and writes the site's files into a folder mounted into that container; visitors reach the container through Traefik on port 80.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<g id="edges">
+<path id="e1" class="e" d="M190 62H290" marker-end="url(#ah)"/>
+<path id="e2" class="e" d="M470 62H560" marker-end="url(#ah)"/>
+<path id="e3" class="e" d="M650 94V176" marker-end="url(#ah)"/>
+<path id="e4" class="e" d="M380 94V176" marker-end="url(#ah)"/>
+<path id="e5" class="e" d="M470 208H560" marker-end="url(#ah)"/>
+<path id="e6" class="e" d="M190 338H290" marker-end="url(#ah)"/>
+<path id="e7" class="e" d="M470 338H650V242" marker-end="url(#ah)"/>
+</g>
+<text id="t1" class="et" x="240" y="52" text-anchor="middle">API key + JSON</text>
+<text id="t2" class="et" x="515" y="52" text-anchor="middle">docker CLI</text>
+<text id="t3" class="et" x="660" y="140">runs</text>
+<text id="t4" class="et" x="390" y="140">writes files</text>
+<text id="t5" class="et" x="515" y="198" text-anchor="middle">mounted</text>
+<text id="t6" class="et" x="240" y="328" text-anchor="middle">port 80</text>
+<text id="t7" class="et" x="560" y="328" text-anchor="middle">matches domain</text>
+<g class="n" id="nweb"><rect x="10" y="30" width="180" height="64" rx="10"/><text x="100" y="58" text-anchor="middle">Hosting website</text><text class="s" x="100" y="78" text-anchor="middle">the customer panel</text></g>
+<g class="n" id="nctl"><rect x="290" y="30" width="180" height="64" rx="10"/><text x="380" y="58" text-anchor="middle">Controller</text><text class="s" x="380" y="78" text-anchor="middle">app.py · 127.0.0.1:5000</text></g>
+<g class="n" id="nswm"><rect x="560" y="30" width="180" height="64" rx="10"/><text x="650" y="58" text-anchor="middle">Docker Swarm</text><text class="s" x="650" y="78" text-anchor="middle">via docker.sock</text></g>
+<g class="n" id="ndir"><rect x="290" y="176" width="180" height="64" rx="10"/><text x="380" y="204" text-anchor="middle">Site folder</text><text class="s" x="380" y="224" text-anchor="middle">/var/lib/docker-stacks/demo</text></g>
+<g class="n" id="nbox"><rect x="560" y="176" width="180" height="64" rx="10"/><text x="650" y="204" text-anchor="middle">Site container</text><text class="s" x="650" y="224" text-anchor="middle">stack "demo" · nginx</text></g>
+<g class="n" id="nvis"><rect x="10" y="306" width="180" height="64" rx="10"/><text x="100" y="334" text-anchor="middle">Visitor's browser</text><text class="s" x="100" y="354" text-anchor="middle">demo.harrys-cv.me</text></g>
+<g class="n" id="ntrf"><rect x="290" y="306" width="180" height="64" rx="10"/><text x="380" y="334" text-anchor="middle">Traefik</text><text class="s" x="380" y="354" text-anchor="middle">reverse proxy</text></g>
+</svg>
+<figcaption>Green arrows show the path of the selected request. The controller never serves the site itself: it only tells Docker what to run and writes the files.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Five files do all the work</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>File</th><th>What it is</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>app.py</code></td><td>The controller (about 300 lines of Python)</td><td>Checks the API key, checks every input, runs <code>docker stack deploy</code> / <code>stack rm</code>, scales services and reads or writes site files.</td></tr>
+<tr><td><code>templates/_base.yml</code></td><td>Shared Compose settings</td><td>Network, CPU and RAM limits, restart policy and the Traefik labels that link a domain to a site.</td></tr>
+<tr><td><code>templates/*.yml</code></td><td>One file per site type</td><td>static (nginx), php (Apache), python (gunicorn), node, csharp (.NET). Each sets only its image, start command, folder mount and port.</td></tr>
+<tr><td><code>Dockerfile</code></td><td>Recipe for the controller's own image</td><td>Python 3.12 + the Docker CLI + the libraries, then starts uvicorn with 2 workers on port 5000.</td></tr>
+<tr><td><code>requirements.txt</code></td><td>Python libraries</td><td>fastapi (web API), uvicorn (server), python-multipart (uploads), docker (talks to Docker).</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band pink">
+<div class="wrap">
+<h2>How a template becomes a site</h2>
+<p>Docker merges <code>_base.yml</code> with the chosen template and fills every <code>${...}</code> with values that <code>app.py</code> passes as environment variables. So one pair of files can make thousands of different sites.</p>
+<div class="cols">
+<div class="card"><h3>_base.yml (shared)</h3><pre>labels:
+  - owner.account=${ACCOUNT_ID}
+  - traefik.enable=true
+  - traefik.http.routers.${STACK_NAME}
+      .rule=Host(`${DOMAIN_NAME}`)</pre></div>
+<div class="card"><h3>static.yml (the type)</h3><pre>image: nginx:1.27-alpine
+volumes:
+  - ${DATA_PATH}:/usr/share/nginx/html:ro
+labels:
+  - traefik...server.port=80</pre></div>
+<div class="card"><h3>After the merge, for "demo"</h3><pre>image: nginx:1.27-alpine
+volume: /var/lib/docker-stacks/demo
+router demo: Host(`demo.harrys-cv.me`)
+limits: 0.50 CPU, 512M RAM
+owner.account=42</pre></div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Eight safety checks a teacher will ask about</h2>
+<div class="cols" id="safety"></div>
+</div>
+</section>
+
+<section class="band" style="background:var(--card)">
+<div class="wrap">
+<h2>How to demo it in ten minutes</h2>
+<ol class="steps">
+<li><div><h3>Show this page and the diagram</h3><p>Explain the three actors: the hosting website, the controller, and Traefik with the site containers.</p></div></li>
+<li><div><h3>Open <code>app.py</code> and point at the sections</h3><p>SETTINGS → HELPERS → SECURITY → INFO → STACKS → SERVICES → FILES. The comments already name them.</p></div></li>
+<li><div><h3>Run the live test on the VM</h3><p>From the README: list templates, create <code>demo</code>, save <code>&lt;h1&gt;Hello&lt;/h1&gt;</code>, open it through Traefik, then delete it.</p></div></li>
+<li><div><h3>Show it failing safely</h3><p>Send a wrong key (401), a bad name like <code>My Site!</code> (400), a path like <code>../../etc/passwd</code> (400), and the same name twice (409).</p></div></li>
+<li><div><h3>Show the site in a real browser</h3><p>Change <code>index.html</code> through the API and refresh: the change is live at once, because the folder is mounted into the container.</p></div></li>
+</ol>
+</div>
+</section>
+
+<script>
+{
+const S=[
+{id:'create',name:'Create a site',nodes:['nweb','nctl','nswm','ndir','nbox'],edges:[1,2,3,4],
+ req:`curl -H "$K" -H "$J" \\
+  -d '{"template":"static","stack_name":"demo","account_id":"42"}' \\
+  localhost:5000/stacks`,
+ steps:['check_api_key compares the X-API-Key header with the secret key.','create_stack checks the template name, cleans the stack name and checks domain, account, CPU and RAM with strict patterns.','It asks Docker whether a stack called "demo" already exists; if so it answers 409.','It makes the folder /var/lib/docker-stacks/demo.','It runs docker stack deploy with _base.yml + static.yml and fills ${STACK_NAME}, ${DOMAIN_NAME} and the rest.','Swarm starts an nginx container; Traefik sees its labels and starts routing demo.harrys-cv.me to it.'],
+ res:`201 {"message":"Stack deployed","stack":"demo",
+     "domain":"demo.harrys-cv.me","template":"static"}`,code:'create_stack() · app.py lines 187–231'},
+{id:'edit',name:'Edit a page',nodes:['nweb','nctl','ndir','nbox'],edges:[1,4,5],
+ req:`curl -H "$K" -H "$J" \\
+  -d '{"path":"index.html","content":"<h1>Hello</h1>"}' \\
+  localhost:5000/files/demo/edit`,
+ steps:['The API key is checked first, as for every request.','writable_path joins the path to the stack folder and resolves it with realpath.','If the result is outside /var/lib/docker-stacks/demo (for example ../../etc/passwd) the answer is 400.','The text is written to index.html.','The same folder is mounted inside the nginx container, so the live site changes at once. No restart.'],
+ res:`200 {"message":"Saved","path":"index.html"}`,code:'save_file() + safe_path() · lines 78–99, 305–310'},
+{id:'visit',name:'A visitor opens it',nodes:['nvis','ntrf','nbox','ndir'],edges:[6,7,5],
+ req:`curl -H "Host: demo.harrys-cv.me" localhost`,
+ steps:['The browser connects to the VM on port 80, where Traefik listens.','Traefik reads the Host header: demo.harrys-cv.me.','It finds the service whose label says Host(`demo.harrys-cv.me`) and forwards the request to its port 80.','nginx returns index.html from the mounted folder.','The controller is not involved at all here.'],
+ res:`<h1>Hello</h1>`,code:'Traefik labels · templates/_base.yml lines 21–26'},
+{id:'stop',name:'Stop or restart',nodes:['nweb','nctl','nswm','nbox'],edges:[1,2,3],
+ req:`curl -H "$K" -X POST localhost:5000/services/<id>/stop`,
+ steps:['The id comes from GET /services, which lists every service with its stack, owner, image and replicas.','stop scales the service to 0 containers; Docker keeps its settings.','start scales it back to 1.','restart calls force_update, which replaces the containers one at a time.'],
+ res:`200 {"message":"stop sent","service":"demo_app"}`,code:'service_action() · lines 259–268'},
+{id:'delete',name:'Delete a site',nodes:['nweb','nctl','nswm','nbox','ndir'],edges:[1,2,3,4],
+ req:`curl -H "$K" -X DELETE \\
+  "localhost:5000/stacks/demo?delete_files=true"`,
+ steps:['The stack name is cleaned again, so no strange input reaches Docker.','docker stack rm demo removes the service and its container.','The files are deleted only if ?delete_files=true is sent, so one wrong click cannot wipe a customer\'s site.'],
+ res:`200 {"message":"Stack removed","stack":"demo","files_deleted":true}`,code:'remove_stack() · lines 234–246'},
+{id:'bad',name:'Wrong API key',nodes:['nweb','nctl'],edges:[1],bad:true,
+ req:`curl -H "X-API-Key: guess" localhost:5000/services`,
+ steps:['The middleware runs before any route.','hmac.compare_digest compares the keys in constant time, so timing cannot leak the key.','The request stops here: Docker is never touched.'],
+ res:`401 {"error":"Missing or wrong API key."}`,code:'check_api_key() · lines 123–129'}
+];
+const SAFE=[
+['A key or no start','The controller refuses to start if CONTROLLER_API_KEY is missing or under 16 characters.'],
+['Constant-time key check','hmac.compare_digest takes the same time for right and wrong keys.'],
+['Private port','Docker publishes 127.0.0.1:5000, so only the VM itself can reach the API.'],
+['Strict patterns','Stack name, domain, account, CPU and RAM must match regular expressions before use.'],
+['No shell','docker is called with a list of arguments, so "site; rm -rf /" cannot run as a command.'],
+['Folder jail','safe_path resolves ../ and symlinks and refuses anything outside the stack folder.'],
+['No silent overwrite','A second site with the same name gets 409, so one customer cannot replace another\'s site.'],
+['Careful delete','Files stay unless delete_files=true; uploads are capped at 50 MB and file names cleaned.']
+];
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const picks=document.getElementById('picks'),panel=document.getElementById('panel');
+picks.innerHTML=S.map(s=>`<button type="button" id="p-${s.id}" data-id="${s.id}" aria-pressed="false">${s.name}</button>`).join('');
+document.getElementById('safety').innerHTML=SAFE.map(([h,p])=>`<div class="card"><h3>${h}</h3><p>${p}</p></div>`).join('');
+function show(id){
+  const s=S.find(x=>x.id===id)||S[0];
+  for(const b of picks.children)b.setAttribute('aria-pressed',b.dataset.id===s.id);
+  for(let i=1;i<=7;i++){const on=s.edges.includes(i);document.getElementById('e'+i).setAttribute('class','e'+(on?' on':'')+(on&&s.bad?' bad':''));document.getElementById('t'+i).setAttribute('class','et'+(on?' on':''))}
+  for(const g of document.querySelectorAll('.n')){const on=s.nodes.includes(g.id);g.setAttribute('class','n'+(on?' on':'')+(on&&s.bad&&g.id==='nctl'?' bad':''))}
+  panel.innerHTML=`<div class="lbl">Request</div><pre>${esc(s.req)}</pre><div class="lbl">What happens</div><ol>${s.steps.map(t=>`<li>${esc(t)}</li>`).join('')}</ol><div class="lbl">Reply</div><pre>${esc(s.res)}</pre><div class="lbl">Code: ${esc(s.code)}</div>`;
+}
+picks.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.id)});
+show('create');
+}
+</script>
+</body>
+</html>

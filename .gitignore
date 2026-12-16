@@ -1,0 +1,6 @@
+.DS_Store
+~$*
+.github/modernize/
+__pycache__/
+venv/
+*.env
